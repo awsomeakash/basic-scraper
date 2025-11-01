@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // Change to "mysql" or other if needed
+  url      = env("DATABASE_URL")
+}
+
+model Store {
+  id              String    @id @default(uuid()) @db.Uuid
+  name            String    @db.VarChar(50)
+  location        String?   @db.VarChar(100)
+  vendorDetail    String?   @map("vendor_detail") @db.VarChar(100)
+  vendorContactNo String?   @map("vendor_contact_no") @db.VarChar(100)
+  vendorEmail     String?   @map("vendor_email") @db.VarChar(100)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  listings Listing[]
+
+  @@map("store")
+  @@index([name])
+  @@index([location])
+}
+
+model Listing {
+  id          String        @id @default(uuid()) @db.Uuid
+  sourceId    String        @unique @map("source_id") @db.VarChar(255) // Hashed ID combining url + domain
+  url         String        @db.VarChar(250)
+  title       String        @db.VarChar(250)
+  category    String        @db.VarChar(50) // Will be hardcoded from config
+  price       Float         @db.Real
+  location    String        @db.VarChar(250)
+  status      ListingStatus @default(available)
+  storeIds    Json?         @map("store_ids") // JSONB array for foreign keys
+  type        String?       @db.VarChar(50) // indica, hybrid, slavia
+  discounts   Float?
+  variant     String?
+  stock       Int?
+  variantType String?       @map("variant_type") @db.Char(10)
+  listedPrice Float?        @map("listed_price") @db.Real // Striked out price for discounts
+  sku         String?       @db.VarChar(50)
+  tac         Int?          @map("TAC")
+  thc         Int?          @map("THC")
+  cbd         Float?        @map("CBD") @db.Real
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  store            Store?             @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  storeId          String?            @map("store_id") @db.Uuid
+  scraperHistories ScraperHistory[]
+
+  @@map("listing")
+  @@index([sourceId])
+  @@index([status])
+  @@index([category])
+  @@index([location])
+  @@index([storeId])
+  @@index([createdAt])
+}
+
+model ScraperHistory {
+  id          String        @id @default(uuid()) @db.Uuid
+  listingId   String        @map("listing_id") @db.Uuid
+  sourceId    String        @map("source_id") @db.VarChar(255)
+  url         String        @db.VarChar(250)
+  title       String        @db.VarChar(250)
+  category    String        @db.VarChar(50)
+  price       Float         @db.Real
+  location    String        @db.VarChar(250)
+  status      ListingStatus @default(available)
+  storeIds    Json?         @map("store_ids")
+  type        String?       @db.VarChar(50)
+  discounts   Float?
+  variant     String?
+  stock       Int?
+  variantType String?       @map("variant_type") @db.Char(10)
+  listedPrice Float?        @map("listed_price") @db.Real
+  sku         String?       @db.VarChar(50)
+  tac         Int?          @map("TAC")
+  thc         Int?          @map("THC")
+  cbd         Float?        @map("CBD") @db.Real
+  scrapedAt   DateTime      @default(now()) @map("scraped_at") // When this data was scraped
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@map("scraper_history")
+  @@index([listingId])
+  @@index([sourceId])
+  @@index([scrapedAt])
+  @@index([status])
+}
+
+enum ListingStatus {
+  available
+  sold
+
+  @@map("listing_status")
+}
